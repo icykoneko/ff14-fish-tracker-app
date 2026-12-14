@@ -156,21 +156,34 @@ title: Home
     {% if site.data.videoGuides.size > 0 %}
       <script type="text/javascript">
         (function () {
+          // These fish are known to be omitted in the MAIN site, but might be
+          // visible in other builds or modded pages.
+          const OMITTED_FISH = [
+            "Alnairan Salmon",
+            "Lunar Lamenter",
+            "Placodus"
+          ];
           function AddVideoGuideForFish(name, videoId) {
             let item_entry = _.findWhere(DATA.ITEMS, {name_en: name});
             if (item_entry === undefined) {
-              try {
-                item_entry = {_id: Number(name)};
-              } catch {
-                console.error(`FISH NOT FOUND: ${name}`);
+              // Some fish have a space added to the end... thanks SE...
+              item_entry = _.findWhere(DATA.ITEMS, {name_en: name + ' '});
+              if (item_entry === undefined) {
+                if (!OMITTED_FISH.includes(name)) {
+                  console.warn(`Fish missing from database: ${name}`);
+                }
                 return;
               }
             }
             try {
               let fish_entry = _.findWhere(Fishes, {id: item_entry._id});
-              _(fish_entry).extend({video: { youtube: videoId } });
+              if (fish_entry !== undefined) {
+                _(fish_entry).extend({video: { youtube: videoId } });
+              } else {
+                console.error(`Failed to add video guide for fish: ${name}`);
+              }
             } catch {
-              console.error(`Failed to add video guide for fish: ${name}`);
+              console.error(`Error while trying to add video guide for fish: ${name}`);
             }
           }
           {%- for e in site.data.videoGuides %}
